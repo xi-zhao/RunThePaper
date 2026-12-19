@@ -103,6 +103,48 @@ The generator refreshes both READMEs, `CASES.md`, `LEARNING_PATHS.md`, `HISTORY.
 a shallow clone must retrieve missing history before regeneration. It does
 not fetch papers, run scientific experiments, commit, or publish on its own.
 
+## Collaboration & pull request workflow
+
+All changes to `main` go through reviewed pull requests on short-lived feature
+branches:
+
+1. **Branch from latest `origin/main` without tracking `main`:**
+
+   ```bash
+   git fetch origin main
+   git checkout -b <type>/<short-topic> --no-track origin/main
+   ```
+
+   Never push directly to `main`, never stack unrelated work on long-lived
+   unmerged branches, and never bind a feature branch's upstream to
+   `origin/main` or `refs/heads/main`.
+
+2. **Push your branch and open a pull request against `main`:**
+
+   ```bash
+   git push -u origin <type>/<short-topic>
+   ```
+
+   Fill out the [pull request template](.github/PULL_REQUEST_TEMPLATE.md), link
+   any related issue, and request review from the relevant
+   [code owners](.github/CODEOWNERS).
+
+3. **Keep CI green and secrets out of Git:**
+
+   - Both GitHub Actions workflows (`Publication validation` and `CI`) must
+     pass before merge.
+   - Never commit API keys, access tokens, private keys, `.env` files, local
+     machine paths, symlinks, raw paper PDFs, or internal PRAgent artifacts.
+   - Delete merged feature branches promptly after a pull request is merged.
+
+4. **Reproducible Python environments:**
+
+   - `requirements.txt` lists the shared scientific base packages for running
+     individual cases (Python 3.11+).
+   - `requirements.lock` provides a universal pinned baseline generated via
+     `uv pip compile --universal --python-version 3.11 requirements.txt -o requirements.lock`.
+     Update `requirements.lock` whenever `requirements.txt` changes.
+
 ## Checks before a pull request
 
 Regenerate navigation after changing a catalog entry or learning route:
@@ -111,11 +153,13 @@ Regenerate navigation after changing a catalog entry or learning route:
 python scripts/render_case_catalog.py
 ```
 
-Then verify the public package:
+Then verify the public package and repository hygiene:
 
 ```bash
 python scripts/render_case_catalog.py --check
 python scripts/validate_public_cases.py
 python -m unittest discover -s tests -q
-python -m compileall -q scripts cases
+python -m compileall -q scripts tests evaluation cases
+python scripts/check_repo_hygiene.py
+python evaluation/claim-first-100/validate.py
 ```
