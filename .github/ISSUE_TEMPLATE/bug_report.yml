@@ -1,0 +1,70 @@
+name: Bug or reproduction discrepancy
+description: Report a broken command, numerical or derivation mismatch, invalid metadata, or tooling bug.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting an issue in RunThePaper. Please include the exact case ID, command, and observed output so others can reproduce and verify it.
+  - type: dropdown
+    id: category
+    attributes:
+      label: Issue category
+      options:
+        - Reproduction discrepancy or broken case code
+        - Derivation or reproduction note error
+        - Catalog, navigation, or validator bug
+        - Documentation or broken link
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: case_id
+    attributes:
+      label: Case ID / paper identifier (if applicable)
+      description: Folder name under cases/, arXiv ID, or DOI (e.g., 1811.08017).
+      placeholder: "1811.08017"
+    validations:
+      required: false
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Clearly describe the discrepancy, failure, or bug.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and commands to reproduce
+      description: Include the exact command(s) and commit SHA if known.
+      render: bash
+    validations:
+      required: true
+  - type: textarea
+    id: expected_vs_actual
+    attributes:
+      label: Expected vs. observed result
+      description: State the expected paper/check value and what was actually produced.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, architecture, Python version, and key package versions (e.g., numpy, scipy).
+      placeholder: |
+        - OS: macOS 15 / Ubuntu 24.04
+        - Python: 3.12.x
+        - Packages: installed from requirements.txt or requirements.lock
+    validations:
+      required: false
+  - type: checkboxes
+    id: public_boundary
+    attributes:
+      label: Public repository boundary
+      options:
+        - label: I confirm this report does not contain secrets, API tokens, or copyrighted raw paper PDFs/publisher source archives.
+          required: true

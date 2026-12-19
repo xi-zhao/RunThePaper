@@ -108,3 +108,28 @@ number, page range, or PII. If no formal publication is recorded, use an
 explicit `not_recorded` status and the date on which it was checked. Do not
 silently leave publication fields empty, and preserve both titles when the
 published title differs from the preprint.
+
+## Engineering & Collaboration Guardrails
+
+- **Branching & PR discipline:** Always create a short-lived feature branch
+  from latest `origin/main` with `git checkout -b <branch> --no-track origin/main`.
+  Never bind a feature branch upstream to `origin/main` or `refs/heads/main`,
+  never push directly to `main`, and never self-merge a pull request without
+  explicit authorization.
+- **Immutability & licenses:** Do not alter existing code/content licenses
+  (`LICENSE`, `LICENSE-CODE`, `LICENSE-CONTENT`, `NOTICE.md`) or hand-edit
+  PRAgent-projected case files, `cases/catalog.json` scientific state, or
+  `outputs/checks/*` records.
+- **Zero secrets & clean tree:** Never commit tokens, credentials, `.env*`
+  files, local absolute paths, symlinks, or transient artifacts (`__pycache__`,
+  `.pyc`, `.DS_Store`).
+- **Required local verification before committing or opening a PR:**
+  - `python scripts/render_case_catalog.py --check`
+  - `python scripts/validate_public_cases.py`
+  - `python -m unittest discover -s tests -q`
+  - `python -m compileall -q scripts tests evaluation cases`
+  - `python scripts/check_repo_hygiene.py`
+  - `python evaluation/claim-first-100/validate.py` (when touching `evaluation/`)
+- **Collaboration config integrity:** Keep `.github/CODEOWNERS`,
+  `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/*.yml`, and
+  `.github/workflows/*.yml` valid and aligned with actual repository paths.
