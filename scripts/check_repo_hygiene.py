@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -20,6 +22,18 @@ OWNER_RE = re.compile(r"^@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:/[A-Za-z0-9
 FIELD_ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 VALID_ISSUE_FORM_TYPES = {"markdown", "input", "textarea", "dropdown", "checkboxes"}
 SCAN_TEXT_SUFFIXES = {".ini", ".json", ".md", ".py", ".sh", ".toml", ".txt", ".yaml", ".yml"}
+IGNORED_DIR_NAMES = {
+    ".git",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".venv",
+    "__pycache__",
+    "env",
+    "htmlcov",
+    "node_modules",
+    "venv",
+}
 
 
 def validate_codeowners(root: Path, errors: list[str]) -> None:
@@ -171,6 +185,45 @@ def validate_github_yaml(root: Path, require_yaml: bool, errors: list[str]) -> N
                 errors.append(f"{rel}: workflow requires non-empty jobs mapping")
 
 
+def iter_hygiene_paths(root: Path) -> list[Path]:
+    """Return tracked and non-ignored repository paths outside cases/."""
+    if (root / ".git").exists():
+        result = subprocess.run(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+            cwd=root,
+            capture_output=True,
+            check=False,
+        )
+        if result.returncode == 0:
+            paths: list[Path] = []
+            for raw in sorted(item for item in result.stdout.split(b"\0") if item):
+                rel = Path(raw.decode("utf-8", errors="surrogateescape"))
+                if ".git" in rel.parts or (rel.parts and rel.parts[0] == "cases"):
+                    continue
+                candidate = root / rel
+                if candidate.is_symlink() or candidate.exists():
+                    paths.append(candidate)
+            return paths
+
+    paths = []
+    for dirpath, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
+        current = Path(dirpath)
+        rel_dir = current.relative_to(root)
+        kept_dirs: list[str] = []
+        for dirname in sorted(dirnames):
+            if dirname in IGNORED_DIR_NAMES or (rel_dir == Path(".") and dirname == "cases"):
+                continue
+            subpath = current / dirname
+            if subpath.is_symlink():
+                paths.append(subpath)
+                continue
+            kept_dirs.append(dirname)
+        dirnames[:] = kept_dirs
+        for filename in sorted(filenames):
+            paths.append(current / filename)
+    return paths
+
+
 def validate_json_and_docs(root: Path, errors: list[str]) -> None:
     pr_template = root / ".github" / "PULL_REQUEST_TEMPLATE.md"
     if not pr_template.is_file() or not pr_template.read_text(encoding="utf-8").strip():
@@ -194,10 +247,8 @@ def validate_json_and_docs(root: Path, errors: list[str]) -> None:
         for md in sorted(target.rglob("*.md")):
             validate_markdown_links(md, errors)
 
-    for path in sorted(root.rglob("*")):
+    for path in iter_hygiene_paths(root):
         rel = path.relative_to(root)
-        if ".git" in rel.parts or (rel.parts and rel.parts[0] == "cases"):
-            continue
         if path.is_symlink():
             errors.append(f"symlink is not allowed: {rel}")
             continue
